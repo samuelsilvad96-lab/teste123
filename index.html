@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Carteirinha Estudantil</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2canvas para exportação em PNG de alta qualidade -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Fontes Google (Inter e Poppins para tipografia geométrica fiel ao modelo) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Poppins', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        cardPurple: '#271C59',
+                        cardMint: '#2CF7B7',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Garante renderização nítida das fontes na carteirinha */
+        #card-preview {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Cabeçalho da Aplicação -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-[#271C59] flex items-center justify-center shadow-sm">
+                    <span class="text-[#2CF7B7] font-display font-bold text-lg leading-none">i9</span>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Gerador de Carteirinha</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Preencha os dados e exporte em PNG</p>
+                </div>
+            </div>
+
+            <button
+                id="header-export-btn"
+                type="button"
+                class="inline-flex items-center gap-2 bg-[#271C59] hover:bg-[#352775] active:scale-95 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer"
+            >
+                <svg class="w-4 h-4 text-[#2CF7B7]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span>Exportar PNG</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- Coluna Esquerda: Formulário de Preenchimento -->
+            <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+                <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Dados do Estudante</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">As alterações aparecem em tempo real na prévia.</p>
+                    </div>
+                    <button
+                        id="reset-btn"
+                        type="button"
+                        class="text-xs font-medium text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                        Restaurar padrão
+                    </button>
+                </div>
+
+                <form id="card-form" class="space-y-5" onsubmit="return false;">
+
+                    <!-- Upload de Foto -->
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-3">
+                            Foto do Estudante
+                        </label>
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div class="flex items-center gap-3 w-full sm:w-auto">
+                                <label
+                                    for="input-photo"
+                                    class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-300 hover:border-[#271C59] text-slate-700 hover:text-[#271C59] text-sm font-semibold rounded-xl shadow-xs transition-all cursor-pointer"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                    <span>Escolher Foto</span>
+                                </label>
+                                <input id="input-photo" type="file" accept="image/*" class="hidden">
+
+                                <button
+                                    id="remove-photo-btn"
+                                    type="button"
+                                    class="hidden px-3 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                                >
+                                    Remover
+                                </button>
+                            </div>
+                            <p id="photo-status" class="text-xs text-slate-500">
+                                Sem foto enviada (exibindo iniciais do nome).
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Nome Completo -->
+                    <div>
+                        <label for="input-nome" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Nome Completo
+                        </label>
+                        <input
+                            id="input-nome"
+                            type="text"
+                            value="Leo"
+                            placeholder="Digite o nome completo"
+                            class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#271C59]/25 focus:border-[#271C59] transition-all"
+                        >
+                    </div>
+
+                    <!-- CPF e RA -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- CPF -->
+                        <div>
+                            <label for="input-cpf" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                CPF
+                            </label>
+                            <input
+                                id="input-cpf"
+                                type="text"
+                                maxlength="14"
+                                value="145.678.921-00"
+                                placeholder="000.000.000-00"
+                                class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-[#271C59]/25 focus:border-[#271C59] transition-all"
+                            >
+                        </div>
+
+                        <!-- RA com botão Random -->
+                        <div>
+                            <label for="input-ra" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                RA (Matrícula)
+                            </label>
+                            <div class="flex gap-2">
+                                <input
+                                    id="input-ra"
+                                    type="text"
+                                    maxlength="12"
+                                    value="202649103827"
+                                    placeholder="2026xxxxxxxx"
+                                    class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-[#271C59]/25 focus:border-[#271C59] transition-all"
+                                >
+                                <button
+                                    id="random-ra-btn"
+                                    type="button"
+                                    title="Gerar números aleatórios após 2026"
+                                    class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#271C59] hover:bg-[#362875] active:scale-95 text-[#2CF7B7] text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    <span>Random</span>
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">Prefixo fixo <span class="font-mono font-semibold text-slate-600">2026</span> + 8 dígitos</p>
+                        </div>
+                    </div>
+
+                    <!-- Curso -->
+                    <div>
+                        <label for="input-curso" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Curso
+                        </label>
+                        <textarea
+                            id="input-curso"
+                            rows="2"
+                            placeholder="Nome do curso"
+                            class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#271C59]/25 focus:border-[#271C59] transition-all resize-none"
+                        >Extensão Universitária em Fontes do Direito Empresarial</textarea>
+                    </div>
+
+                    <!-- Datas: Nascimento, Emissão e Validade -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="input-nascimento" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                Data de Nascimento
+                            </label>
+                            <input
+                                id="input-nascimento"
+                                type="date"
+                                value="1993-05-25"
+                                class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#271C59]/25 focus:border-[#271C59] transition-all"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="input-emissao" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                Emissão
+                            </label>
+                            <input
+                                id="input-emissao"
+                                type="date"
+                                value="2026-11-18"
+                                class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#271C59]/25 focus:border-[#271C59] transition-all"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="input-validade" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                Validade
+                            </label>
+                            <input
+                                id="input-validade"
+                                type="date"
+                                value="2026-12-18"
+                                class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#271C59]/25 focus:border-[#271C59] transition-all"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Texto do Banner de Validade -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="input-validade-titulo" class="block text-sm font-semibold text-slate-700">
+                                Texto de Validade (Faixa Inferior)
+                            </label>
+                            <button
+                                id="auto-days-btn"
+                                type="button"
+                                class="text-[11px] font-semibold text-[#271C59] hover:underline cursor-pointer"
+                            >
+                                Calcular dias automaticamente
+                            </button>
+                        </div>
+                        <input
+                            id="input-validade-titulo"
+                            type="text"
+                            value="VALIDADE DE 30 DIAS"
+                            placeholder="Ex: VALIDADE DE 30 DIAS"
+                            class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-[#271C59]/25 focus:border-[#271C59] transition-all"
+                        >
+                    </div>
+
+                    <!-- Botão Principal de Exportar PNG -->
+                    <div class="pt-3">
+                        <button
+                            id="main-export-btn"
+                            type="button"
+                            class="w-full inline-flex items-center justify-center gap-2.5 bg-[#2CF7B7] hover:bg-[#1ee5a7] active:scale-[0.99] text-[#1d1447] font-bold text-base py-3.5 px-6 rounded-xl shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            <span>Exportar Carteirinha em PNG</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Coluna Direita: Pré-visualização da Carteirinha -->
+            <section class="lg:col-span-5 flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-3 px-1 max-w-[380px]">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Prévia em Tempo Real</span>
+                    <span class="text-xs text-slate-400">Formato Vertical (PNG 3x)</span>
+                </div>
+
+                <!-- Wrapper para centralização responsiva -->
+                <div class="w-full flex justify-center">
+                    <!-- ========================================================= -->
+                    <!-- CARTEIRINHA ESTUDANTIL (ELEMENTO EXPORTADO PARA PNG)      -->
+                    <!-- ========================================================= -->
+                    <div
+                        id="card-preview"
+                        class="relative w-full max-w-[380px] aspect-[380/615] bg-[#271C59] rounded-[24px] overflow-hidden shadow-2xl flex flex-col justify-between select-none"
+                        style="background: linear-gradient(160deg, #2B1F63 0%, #241954 60%, #20164A 100%);"
+                    >
+                        <!-- Elementos Decorativos Circulares Sutis no Fundo -->
+                        <div
+                            class="pointer-events-none absolute -top-12 -right-14 w-56 h-56 rounded-full border border-white/[0.06]"
+                        ></div>
+                        <div
+                            class="pointer-events-none absolute -top-2 -right-4 w-36 h-36 rounded-full border border-white/[0.04]"
+                        ></div>
+                        <div
+                            class="pointer-events-none absolute top-[46%] -left-20 w-60 h-60 rounded-full border border-white/[0.05]"
+                        ></div>
+
+                        <!-- Conteúdo Principal Superior e Central -->
+                        <div class="relative z-10 flex-1 flex flex-col items-center px-6 pt-8 pb-4">
+
+                            <!-- Logo i9 educação Faculdade (SVG Vetorial Nítido) -->
+                            <div class="mb-7 flex items-center justify-center">
+                                <svg width="205" height="58" viewBox="0 0 215 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="i9 educação Faculdade">
+                                    <!-- Letra i (branca) -->
+                                    <circle cx="15" cy="11" r="5" fill="#FFFFFF"/>
+                                    <rect x="10.2" y="19.5" width="9.6" height="27.5" rx="4.8" fill="#FFFFFF"/>
+
+                                    <!-- Número 9 estilizado (verde menta) -->
+                                    <path d="M35.5 16.5C26.4 16.5 19.5 23.2 19.5 31.8C19.5 39.6 25.1 45.8 32.5 46.8C30.8 49.6 29.4 52.8 29.1 55.2C28.9 56.7 30.6 57.6 31.7 56.5C38.8 49.6 51.2 42.3 51.2 31.4C51.2 22.8 44.3 16.5 35.5 16.5ZM35.4 37.6C31.9 37.6 29.2 35 29.2 31.6C29.2 28.2 31.9 25.6 35.4 25.6C38.9 25.6 41.6 28.2 41.6 31.6C41.6 35 38.9 37.6 35.4 37.6Z" fill="#2CF7B7"/>
+
+                                    <!-- Texto "educação" -->
+                                    <text x="58" y="38" fill="#FFFFFF" font-family="Poppins, Inter, sans-serif" font-weight="700" font-size="27.5" letter-spacing="-0.6">educação</text>
+
+                                    <!-- Faixa "Faculdade" -->
+                                    <rect x="59" y="42.5" width="60" height="14.5" rx="2.5" fill="#FFFFFF"/>
+                                    <text x="89" y="53" text-anchor="middle" fill="#271C59" font-family="Poppins, Inter, sans-serif" font-weight="700" font-size="9.5" letter-spacing="0.1">Faculdade</text>
+                                </svg>
+                            </div>
+
+                            <!-- Moldura Quadrada da Foto do Aluno -->
+                            <div class="w-[144px] h-[144px] sm:w-[152px] sm:h-[152px] bg-[#F1F2F6] rounded-[3px] shadow-md overflow-hidden flex items-center justify-center mb-6 shrink-0">
+                                <!-- Imagem carregada pelo usuário -->
+                                <img
+                                    id="preview-photo-img"
+                                    src=""
+                                    alt="Foto do estudante"
+                                    class="hidden w-full h-full object-cover"
+                                >
+                                <!-- Avatar padrão com iniciais (igual ao modelo) -->
+                                <div
+                                    id="preview-photo-initials"
+                                    class="w-[96px] h-[96px] rounded-full bg-[#383F4E] flex items-center justify-center"
+                                >
+                                    <span id="initials-text" class="text-white font-bold text-[34px] tracking-tight leading-none">LE</span>
+                                </div>
+                            </div>
+
+                            <!-- Nome Completo -->
+                            <h2
+                                id="preview-nome"
+                                class="text-white font-bold text-[19px] leading-snug text-center mb-1.5 break-words w-full"
+                            >
+                                Leo
+                            </h2>
+
+                            <!-- CPF -->
+                            <p class="text-[#C4BEDF] text-[13.5px] font-medium tracking-wide text-center leading-snug">
+                                CPF: <span id="preview-cpf">145.678.921-00</span>
+                            </p>
+
+                            <!-- RA em Verde Menta -->
+                            <p class="text-[#34F5B8] text-[15px] font-bold tracking-wide text-center mt-1 mb-4">
+                                RA: <span id="preview-ra">202649103827</span>
+                            </p>
+
+                            <!-- Bloco do Curso -->
+                            <div class="text-center w-full px-2">
+                                <span class="block text-[#A9A2CC] text-[11px] font-medium mb-1">
+                                    Curso
+                                </span>
+                                <p
+                                    id="preview-curso"
+                                    class="text-white font-bold text-[15.5px] leading-[1.35] text-center break-words"
+                                >
+                                    Extensão Universitária em Fontes do Direito Empresarial
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Rodapé de Datas (Nascimento e Emissão) -->
+                        <div class="relative z-10 flex items-center justify-between px-5 pb-2.5 pt-2 text-[11px] text-[#B9B3D6] font-medium">
+                            <span>Nasc.: <span id="preview-nascimento">25/05/1993</span></span>
+                            <span>Emissão: <span id="preview-emissao">18/11/2026</span></span>
+                        </div>
+
+                        <!-- Faixa Inferior Verde Menta (Validade) -->
+                        <div class="relative z-10 w-full bg-[#2CF7B7] py-4 px-4 text-center flex flex-col items-center justify-center">
+                            <p
+                                id="preview-validade-titulo"
+                                class="text-[#1C1642] font-extrabold text-[14.5px] tracking-wide uppercase leading-tight"
+                            >
+                                VALIDADE DE 30 DIAS
+                            </p>
+                            <p class="text-[#1C1642] font-bold text-[11px] tracking-wide uppercase mt-0.5 leading-tight">
+                                VÁLIDA ATÉ <span id="preview-validade">18/12/2026</span>
+                            </p>
+                        </div>
+                    </div>
+                    <!-- ========================================================= -->
+                    <!-- FIM DA CARTEIRINHA                                        -->
+                    <!-- ========================================================= -->
+                </div>
+
+                <!-- Dica rápida abaixo da prévia -->
+                <p class="text-xs text-slate-400 text-center mt-4 max-w-[360px]">
+                    A imagem exportada preserva as bordas arredondadas e a resolução nítida ideal para envio digital ou impressão.
+                </p>
+            </section>
+        </div>
+    </main>
+
+    <!-- Toast de Notificação (substitui alert()) -->
+    <div
+        id="toast"
+        class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium"
+    >
+        <span id="toast-icon" class="w-2.5 h-2.5 rounded-full bg-[#2CF7B7] shrink-0"></span>
+        <span id="toast-message">Carteirinha exportada com sucesso!</span>
+    </div>
+
+    <script>
+        /**
+         * Referências aos elementos do DOM
+         */
+        const els = {
+            card: document.getElementById('card-preview'),
+            nome: document.getElementById('input-nome'),
+            cpf: document.getElementById('input-cpf'),
+            ra: document.getElementById('input-ra'),
+            curso: document.getElementById('input-curso'),
+            nascimento: document.getElementById('input-nascimento'),
+            emissao: document.getElementById('input-emissao'),
+            validade: document.getElementById('input-validade'),
+            validadeTitulo: document.getElementById('input-validade-titulo'),
+            photo: document.getElementById('input-photo'),
+            removePhotoBtn: document.getElementById('remove-photo-btn'),
+            photoStatus: document.getElementById('photo-status'),
+            randomRaBtn: document.getElementById('random-ra-btn'),
+            autoDaysBtn: document.getElementById('auto-days-btn'),
+            resetBtn: document.getElementById('reset-btn'),
+            headerExportBtn: document.getElementById('header-export-btn'),
+            mainExportBtn: document.getElementById('main-export-btn'),
+            previewNome: document.getElementById('preview-nome'),
+            previewCpf: document.getElementById('preview-cpf'),
+            previewRa: document.getElementById('preview-ra'),
+            previewCurso: document.getElementById('preview-curso'),
+            previewNascimento: document.getElementById('preview-nascimento'),
+            previewEmissao: document.getElementById('preview-emissao'),
+            previewValidade: document.getElementById('preview-validade'),
+            previewValidadeTitulo: document.getElementById('preview-validade-titulo'),
+            previewPhotoImg: document.getElementById('preview-photo-img'),
+            previewPhotoInitials: document.getElementById('preview-photo-initials'),
+            initialsText: document.getElementById('initials-text'),
+            toast: document.getElementById('toast'),
+            toastIcon: document.getElementById('toast-icon'),
+            toastMessage: document.getElementById('toast-message'),
+        };
+
+        let toastTimer = null;
+
+        /**
+         * Exibe notificação discreta no canto inferior direito
+         */
+        function showToast(message, isError = false) {
+            els.toastMessage.textContent = message;
+            els.toastIcon.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isError ? 'bg-rose-400' : 'bg-[#2CF7B7]'}`;
+            els.toast.classList.remove('translate-y-20', 'opacity-0');
+            els.toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                els.toast.classList.add('translate-y-20', 'opacity-0');
+                els.toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+
+        /**
+         * Aplica máscara de CPF: 000.000.000-00
+         */
+        function formatCPF(value) {
+            const digits = value.replace(/\D/g, '').slice(0, 11);
+            return digits
+                .replace(/(\d{3})(\d)/, '$1.$2')
+                .replace(/(\d{3})(\d)/, '$1.$2')
+                .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        }
+
+        /**
+         * Converte data ISO (YYYY-MM-DD) para formato brasileiro (DD/MM/YYYY)
+         */
+        function formatDateBR(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return '--/--/----';
+            const [year, month, day] = isoDate.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        /**
+         * Extrai até 2 iniciais do nome para o avatar padrão
+         */
+        function getInitials(name) {
+            const cleaned = name.trim().replace(/\s+/g, ' ');
+            if (!cleaned) return 'AL';
+            const parts = cleaned.split(' ').filter(Boolean);
+            if (parts.length === 1) {
+                return parts[0].slice(0, 2).toUpperCase();
+            }
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+
+        /**
+         * Garante que o RA comece com 2026 e contenha apenas números (até 12 dígitos)
+         */
+        function sanitizeRA(value) {
+            let digits = value.replace(/\D/g, '');
+            if (!digits.startsWith('2026')) {
+                // Mantém o prefixo 2026 e aproveita os demais dígitos digitados
+                const rest = digits.replace(/^2026/, '').slice(0, 8);
+                digits = '2026' + rest;
+            }
+            return digits.slice(0, 12);
+        }
+
+        /**
+         * Gera 8 dígitos aleatórios após o prefixo fixo 2026
+         */
+        function generateRandomRA() {
+            let suffix = '';
+            for (let i = 0; i < 8; i++) {
+                suffix += Math.floor(Math.random() * 10);
+            }
+            const newRA = '2026' + suffix;
+            els.ra.value = newRA;
+            els.previewRa.textContent = newRA;
+            showToast(`Novo RA gerado: ${newRA}`);
+        }
+
+        /**
+         * Calcula automaticamente a diferença de dias entre Emissão e Validade
+         */
+        function calculateValidityDays() {
+            if (!els.emissao.value || !els.validade.value) return;
+            const start = new Date(els.emissao.value + 'T00:00:00');
+            const end = new Date(els.validade.value + 'T00:00:00');
+            const diffTime = end - start;
+            const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays > 0) {
+                const label = `VALIDADE DE ${diffDays} ${diffDays === 1 ? 'DIA' : 'DIAS'}`;
+                els.validadeTitulo.value = label;
+                els.previewValidadeTitulo.textContent = label;
+            }
+        }
+
+        /**
+         * Atualiza todos os campos da prévia com os valores atuais do formulário
+         */
+        function syncPreview() {
+            const nomeVal = els.nome.value.trim() || 'Nome do Estudante';
+            els.previewNome.textContent = nomeVal;
+            els.initialsText.textContent = getInitials(nomeVal);
+
+            els.previewCpf.textContent = els.cpf.value.trim() || '000.000.000-00';
+            els.previewRa.textContent = els.ra.value.trim() || '202600000000';
+            els.previewCurso.textContent = els.curso.value.trim() || 'Nome do Curso';
+
+            els.previewNascimento.textContent = formatDateBR(els.nascimento.value);
+            els.previewEmissao.textContent = formatDateBR(els.emissao.value);
+            els.previewValidade.textContent = formatDateBR(els.validade.value);
+            els.previewValidadeTitulo.textContent = (els.validadeTitulo.value.trim() || 'VALIDADE DE 30 DIAS').toUpperCase();
+        }
+
+        /**
+         * Manipula o upload da foto do aluno usando FileReader (Data URL evita erro CORS no PNG)
+         */
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('Por favor, selecione um arquivo de imagem válido.', true);
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                els.previewPhotoImg.src = e.target.result;
+                els.previewPhotoImg.classList.remove('hidden');
+                els.previewPhotoInitials.classList.add('hidden');
+                els.removePhotoBtn.classList.remove('hidden');
+                els.photoStatus.textContent = `Foto carregada: ${file.name}`;
+                showToast('Foto adicionada à carteirinha!');
+            };
+            reader.onerror = function() {
+                showToast('Erro ao carregar a imagem.', true);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        /**
+         * Remove a foto carregada e volta para o círculo com iniciais
+         */
+        function removePhoto() {
+            els.photo.value = '';
+            els.previewPhotoImg.src = '';
+            els.previewPhotoImg.classList.add('hidden');
+            els.previewPhotoInitials.classList.remove('hidden');
+            els.removePhotoBtn.classList.add('hidden');
+            els.photoStatus.textContent = 'Sem foto enviada (exibindo iniciais do nome).';
+        }
+
+        /**
+         * Exporta o elemento #card-preview em PNG de alta resolução (escala 3x)
+         */
+        async function exportCardToPNG() {
+            const buttons = [els.headerExportBtn, els.mainExportBtn];
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('opacity-70', 'cursor-wait');
+            });
+
+            try {
+                // Aguarda carregamento completo das fontes antes da captura
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+
+                const canvas = await html2canvas(els.card, {
+                    scale: 3,
+                    useCORS: true,
+                    backgroundColor: null, // Mantém transparência nos cantos arredondados
+                    logging: false
+                });
+
+                const safeName = (els.nome.value.trim() || 'estudante')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/(^-|-$)/g, '');
+
+                const link = document.createElement('a');
+                link.download = `carteirinha-${safeName || 'i9'}.png`;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('Carteirinha exportada em PNG com sucesso!');
+            } catch (error) {
+                console.error('Erro ao exportar PNG:', error);
+                showToast('Não foi possível exportar a imagem. Tente novamente.', true);
+            } finally {
+                buttons.forEach(btn => {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-70', 'cursor-wait');
+                });
+            }
+        }
+
+        /**
+         * Restaura os valores de exemplo padrão
+         */
+        function resetDefaults() {
+            els.nome.value = 'Leo';
+            els.cpf.value = '145.678.921-00';
+            els.ra.value = '202649103827';
+            els.curso.value = 'Extensão Universitária em Fontes do Direito Empresarial';
+            els.nascimento.value = '1993-05-25';
+            els.emissao.value = '2026-11-18';
+            els.validade.value = '2026-12-18';
+            els.validadeTitulo.value = 'VALIDADE DE 30 DIAS';
+            removePhoto();
+            syncPreview();
+            showToast('Dados padrão restaurados.');
+        }
+
+        /**
+         * Configuração dos Listeners de Eventos
+         */
+        els.nome.addEventListener('input', syncPreview);
+
+        els.cpf.addEventListener('input', (e) => {
+            e.target.value = formatCPF(e.target.value);
+            syncPreview();
+        });
+
+        els.ra.addEventListener('input', (e) => {
+            e.target.value = sanitizeRA(e.target.value);
+            syncPreview();
+        });
+
+        els.randomRaBtn.addEventListener('click', generateRandomRA);
+        els.curso.addEventListener('input', syncPreview);
+        els.nascimento.addEventListener('input', syncPreview);
+
+        els.emissao.addEventListener('input', () => {
+            calculateValidityDays();
+            syncPreview();
+        });
+
+        els.validade.addEventListener('input', () => {
+            calculateValidityDays();
+            syncPreview();
+        });
+
+        els.validadeTitulo.addEventListener('input', syncPreview);
+        els.autoDaysBtn.addEventListener('click', () => {
+            calculateValidityDays();
+            syncPreview();
+            showToast('Dias de validade recalculados.');
+        });
+
+        els.photo.addEventListener('change', handlePhotoUpload);
+        els.removePhotoBtn.addEventListener('click', removePhoto);
+        els.resetBtn.addEventListener('click', resetDefaults);
+
+        els.headerExportBtn.addEventListener('click', exportCardToPNG);
+        els.mainExportBtn.addEventListener('click', exportCardToPNG);
+
+        // Inicialização da prévia ao carregar a página
+        syncPreview();
+    </script>
+</body>
+</html>
